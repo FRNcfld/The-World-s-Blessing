@@ -1,2 +1,17 @@
 {
+  "jei.worlds_blessing.category": "世界的垂青",
+  "jei.worlds_blessing.mechanic": "机制：%s",
+  "jei.worlds_blessing.mechanic.health": "最大生命值",
+  "jei.worlds_blessing.mechanic.malice": "恶意等级",
+  "jei.worlds_blessing.range": "判定区间：%s ~ %s",
+  "jei.worlds_blessing.unbounded": "∞",
+  "jei.worlds_blessing.chance.health": "概率：(生命值 - %s) / %s × %s%%",
+  "jei.worlds_blessing.chance.malice": "概率：(恶意等级 - %s) / %s × %s%%",
+  "jei.worlds_blessing.amount": "数量：%s",
+  "jei.worlds_blessing.amount_range": "数量：%s ~ %s",
+  "jei.worlds_blessing.exclusive": "独占：%s",
+  "jei.worlds_blessing.limit": "掉落上限：%s（%s）",
+  "jei.worlds_blessing.limit.none": "掉落上限：不限",
+  "jei.worlds_blessing.limit.shared": "全体玩家共享",
+  "jei.worlds_blessing.limit.per_player": "每玩家独立"
 }

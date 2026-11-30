@@ -1,0 +1,44 @@
+{
+  "rewards": [
+    {
+      "item": "minecraft:emerald",
+      "amount": 2,
+      "minLevel": 1
+    },
+    {
+      "id": "malice_common_range",
+      "item": "minecraft:diamond",
+      "amountRange": [1, 2],
+      "minLevel": 50,
+      "maxLevel": 200,
+      "exclusive": false,
+      "limit": 32,
+      "sharedLimit": true
+    },
+    {
+      "id": "malice_exclusive_star",
+      "item": "minecraft:nether_star",
+      "amount": 1,
+      "minLevel": 100,
+      "maxLevel": 500,
+      "exclusive": true,
+      "limit": 1,
+      "sharedLimit": true
+    },
+    {
+      "id": "malice_book_per_player",
+      "item": "minecraft:enchanted_book",
+      "amountRange": [1, 2],
+      "minLevel": 10,
+      "nbt": "{StoredEnchantments:[{id:\"minecraft:unbreaking\",lvl:2s}]}",
+      "limit": 2,
+      "sharedLimit": false
+    },
+    {
+      "id": "malice_low_level_only",
+      "item": "minecraft:gold_ingot",
+      "amount": 1,
+      "maxLevel": 20
+    }
+  ]
+}

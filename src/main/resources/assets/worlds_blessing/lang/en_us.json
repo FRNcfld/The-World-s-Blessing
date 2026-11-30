@@ -1,2 +1,17 @@
 {
+  "jei.worlds_blessing.category": "The World's Blessing",
+  "jei.worlds_blessing.mechanic": "Mechanic: %s",
+  "jei.worlds_blessing.mechanic.health": "Max Health",
+  "jei.worlds_blessing.mechanic.malice": "Malice Level",
+  "jei.worlds_blessing.range": "Range: %s ~ %s",
+  "jei.worlds_blessing.unbounded": "∞",
+  "jei.worlds_blessing.chance.health": "Chance: (health - %s) / %s × %s%%",
+  "jei.worlds_blessing.chance.malice": "Chance: (level - %s) / %s × %s%%",
+  "jei.worlds_blessing.amount": "Amount: %s",
+  "jei.worlds_blessing.amount_range": "Amount: %s ~ %s",
+  "jei.worlds_blessing.exclusive": "Exclusive: %s",
+  "jei.worlds_blessing.limit": "Drop limit: %s (%s)",
+  "jei.worlds_blessing.limit.none": "Drop limit: unlimited",
+  "jei.worlds_blessing.limit.shared": "all players share",
+  "jei.worlds_blessing.limit.per_player": "per player"
 }

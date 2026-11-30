@@ -14,7 +14,7 @@ displayName="${mod_name}"
 authors="${mod_authors}"
 
 # 说明文本直接写在这里（不要放进 gradle.properties：那里被 Gradle 以 ISO-8859-1 读取，中文会乱码）。
-description='''The World's Blessing。'''
+description='''击杀敌对生物时按配置概率掉落宝物：未安装 L2Hostility 时按最大生命值计算，已安装时按恶意等级计算（二选一）。'''
 
 [[dependencies.${mod_id}]]
     modId="forge"
