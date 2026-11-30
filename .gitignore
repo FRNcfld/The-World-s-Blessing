@@ -1,25 +1,47 @@
-# eclipse
-bin
-*.launch
-.settings
-.metadata
+# ===== 构建产物 =====
+build/
+out/
+classes/
+
+# ===== Gradle =====
+.gradle/
+.gradlehome/
+
+# ===== 开发环境运行目录 =====
+run/
+run-data/
+logs/
+
+# ===== IDE =====
+.idea/
+*.iml
+*.ipr
+*.iws
+.eclipse/
+.settings/
 .classpath
 .project
 
-# idea
-out
-*.ipr
-*.iws
-*.iml
-.idea
+# ===== 编译产物 =====
+*.class
+*.ctxt
+.mtj.tmp/
 
-# gradle
-build
-.gradle
+# ===== 压缩包 / 打包产物 =====
+# 注意：不要忽略 *.jar 全局，否则会连带排除 gradle/wrapper/gradle-wrapper.jar，
+# 导致干净克隆无法执行 ./gradlew。wrapper jar 必须入库。
+*.war
+*.nar
+*.ear
+*.tar.gz
+*.rar
 
-# other
-eclipse
-run
+# ===== 虚拟机崩溃日志 =====
+hs_err_pid*
+replay_pid*
 
-# Files from Forge MDK
-forge*changelog.txt
+# ===== 代码索引 =====
+.codegraph/
+
+# bash 崩溃时留下的转储（Windows 上偶发，不该入库）
+*.stackdump
