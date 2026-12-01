@@ -30,4 +30,15 @@ final class L2HostilityCompat {
         if (!MobTraitCap.HOLDER.isProper(entity)) return false;
         return ((MobTraitCap) MobTraitCap.HOLDER.get(entity)).noDrop;
     }
+
+    /**
+     * L2Hostility 的掉落率倍率：普通生物为 1.0，刷怪笼产物在 initMob 时被设为
+     * {@code dropRateFromSpawner}，分裂体还会按 {@code splitDropRateFactor} 继续折扣。
+     * 非 L2 目标或非法值按 1.0 处理。
+     */
+    static double dropRateOf(LivingEntity entity) {
+        if (!MobTraitCap.HOLDER.isProper(entity)) return 1.0D;
+        double rate = ((MobTraitCap) MobTraitCap.HOLDER.get(entity)).dropRate;
+        return Double.isFinite(rate) && rate >= 0 ? rate : 1.0D;
+    }
 }

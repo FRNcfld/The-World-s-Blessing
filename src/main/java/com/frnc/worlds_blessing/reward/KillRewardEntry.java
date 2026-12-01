@@ -9,8 +9,8 @@ import javax.annotation.Nullable;
 /**
  * 宝物池中的一条配置。血量机制与恶意等级机制各有一份数据文件，共用本结构：
  * <ul>
- *   <li>血量文件（rewards_health.json）用 {@code minHealth} / {@code maxHealth}；</li>
- *   <li>恶意文件（rewards_malice.json）用 {@code minLevel} / {@code maxLevel}；</li>
+ *   <li>血量目录（{@code kill_reward/health/**.json}）用 {@code minHealth} / {@code maxHealth}；</li>
+ *   <li>恶意目录（{@code kill_reward/malice/**.json}）用 {@code minLevel} / {@code maxLevel}；</li>
  * </ul>
  * 两者都映射到 {@link #minBound()} / {@link #maxBound()}，结算逻辑完全一致。
  *

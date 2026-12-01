@@ -26,9 +26,9 @@ import java.util.UUID;
  * 击杀宝物机制：玩家击杀生物时，按概率从对应的数据包宝物池掉落物品。
  * 两套机制各用一份数据文件，由运行期是否安装 L2Hostility 二选一，不会同时生效：
  * <ul>
- *   <li><b>未安装 L2Hostility</b>：读取 {@code rewards_health.json}，仅敌对生物（{@link Enemy}）触发，
+ *   <li><b>未安装 L2Hostility</b>：读取 {@code kill_reward/health/} 目录，仅敌对生物（{@link Enemy}）触发，
  *       判定指标为最大生命值，{@code P = (最大生命值 - minHealth) / X × Y%}。</li>
- *   <li><b>已安装 L2Hostility</b>：读取 {@code rewards_malice.json}，仅恶意等级 &gt; 0 的生物触发，
+ *   <li><b>已安装 L2Hostility</b>：读取 {@code kill_reward/malice/} 目录，仅恶意等级 &gt; 0 的生物触发，
  *       判定指标为恶意等级，{@code P = (恶意等级 - minLevel) / M × N%}；并沿用 L2Hostility 的
  *       no_drop 抑制（分裂体、刷怪笼召唤物等不掉落）。</li>
  * </ul>
@@ -97,6 +97,10 @@ public class KillRewardHandler {
             double probability = l2Loaded
                     ? Config.maliceChance(metric - entry.minBound())
                     : Config.healthChance(metric - entry.minBound());
+            // 可选：继承 L2Hostility 的掉落率倍率（刷怪笼产物等），默认关闭
+            if (l2Loaded && Config.applyHostilityDropRate()) {
+                probability = Math.min(1.0D, probability * L2HostilityCompat.dropRateOf(mob));
+            }
             if (probability <= 0) continue;
             if (random.nextDouble() >= probability) continue;
 

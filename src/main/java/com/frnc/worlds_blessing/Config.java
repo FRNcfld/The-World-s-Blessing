@@ -43,12 +43,18 @@ public final class Config {
             .comment("机制 2（已安装 L2Hostility）：每 M 点恶意等级对应的掉落概率（百分比）。默认 1。")
             .defineInRange("maliceChancePercent", 1.0D, 0.0D, 100.0D);
 
+    /** 是否把 L2Hostility 的掉落率倍率乘到宝物概率上（默认关闭） */
+    private static final ForgeConfigSpec.BooleanValue APPLY_HOSTILITY_DROP_RATE = BUILDER
+            .comment("是否读取 L2Hostility 的掉落率倍率（MobTraitCap.dropRate，例如刷怪笼产物的 dropRateFromSpawner）并乘到宝物概率上。默认关闭。")
+            .define("applyHostilityDropRate", false);
+
     static final ForgeConfigSpec SPEC = BUILDER.build();
 
     private static double healthPerStep = 1.0D;
     private static double healthChancePercent = 1.0D;
     private static double malicePerStep = 100.0D;
     private static double maliceChancePercent = 1.0D;
+    private static boolean applyHostilityDropRate = false;
 
     private Config() {
     }
@@ -60,6 +66,7 @@ public final class Config {
         healthChancePercent = HEALTH_CHANCE_PERCENT.get();
         malicePerStep = MALICE_PER_STEP.get();
         maliceChancePercent = MALICE_CHANCE_PERCENT.get();
+        applyHostilityDropRate = APPLY_HOSTILITY_DROP_RATE.get();
     }
 
     /**
@@ -95,5 +102,10 @@ public final class Config {
 
     public static double maliceChancePercent() {
         return maliceChancePercent;
+    }
+
+    /** 是否启用 L2Hostility 掉落率倍率惩罚（默认关闭） */
+    public static boolean applyHostilityDropRate() {
+        return applyHostilityDropRate;
     }
 }

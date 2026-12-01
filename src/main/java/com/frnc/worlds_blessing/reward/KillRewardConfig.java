@@ -19,31 +19,32 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 
 /**
- * 击杀宝物配置，由数据包提供，两套机制各用一份文件：
+ * 击杀宝物配置，由数据包提供。两套机制各用一个目录，目录内所有 {@code .json} 都会被读取，
+ * **文件名任意**，便于按用途分类：
  * <ul>
- *   <li>血量机制：{@code data/worlds_blessing/kill_reward/rewards_health.json}，
+ *   <li>血量机制：{@code data/worlds_blessing/kill_reward/health/**.json}，
  *       用 {@code minHealth} / {@code maxHealth}；</li>
- *   <li>恶意等级机制：{@code data/worlds_blessing/kill_reward/rewards_malice.json}，
+ *   <li>恶意等级机制：{@code data/worlds_blessing/kill_reward/malice/**.json}，
  *       用 {@code minLevel} / {@code maxLevel}。</li>
  * </ul>
+ * 每个文件格式为 {@code {"rewards": [...]}}，条目结构与字段见 README。
  *
- * <p>两份文件共用同一套字段（物品、数量区间、NBT、独占、上限），只是区间指标不同；
- * 掉落概率统一由 {@link com.frnc.worlds_blessing.Config} 的对应规则决定。
- *
- * <p>数据由 {@link KillRewardReloadListener} 在服务端数据包重载时（含 /reload）读取：
+ * <p>掉落概率统一由 {@link com.frnc.worlds_blessing.Config} 的对应规则决定。
+ * 数据由 {@link KillRewardReloadListener} 在服务端数据包重载时（含 /reload）读取：
  * prepare 阶段解析（{@link #loadFrom}），apply 阶段在主线程写入内存（{@link #apply}）。
  *
- * <p>逐条解析、逐条校验：单条配置写错只跳过该条并记录错误，不影响其余条目。
+ * <p>逐文件、逐条解析校验：单个文件 / 单条配置写错只跳过它自己，不影响其余内容。
  */
 public class KillRewardConfig {
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    private static final String HEALTH_PATH = "kill_reward/rewards_health.json";
-    private static final String MALICE_PATH = "kill_reward/rewards_malice.json";
+    private static final String HEALTH_DIR = "kill_reward/health";
+    private static final String MALICE_DIR = "kill_reward/malice";
 
     /** 单次掉落数量上限，避免恶意配置造成极端卡顿 */
     private static final int MAX_AMOUNT = 100000;
@@ -52,42 +53,59 @@ public class KillRewardConfig {
     private static volatile List<KillRewardEntry> healthRewards = List.of();
     private static volatile List<KillRewardEntry> maliceRewards = List.of();
 
-    /** 读取两份数据文件；单份缺失 / 解析失败只影响它自己 */
+    /** 读取两个目录下的全部 JSON；任一目录缺失 / 单文件失败只影响它自己 */
     public static LoadedRewards loadFrom(ResourceManager manager) {
         return new LoadedRewards(
-                loadFile(manager, HEALTH_PATH, "minHealth", "maxHealth", "health:"),
-                loadFile(manager, MALICE_PATH, "minLevel", "maxLevel", "malice:"));
+                loadFolder(manager, HEALTH_DIR, "minHealth", "maxHealth", "health:"),
+                loadFolder(manager, MALICE_DIR, "minLevel", "maxLevel", "malice:"));
     }
 
-    private static List<KillRewardEntry> loadFile(ResourceManager manager, String path,
+    private static List<KillRewardEntry> loadFolder(ResourceManager manager, String dir,
+                                                    String minKey, String maxKey, String idPrefix) {
+        List<KillRewardEntry> result = new ArrayList<>();
+
+        Map<ResourceLocation, Resource> files = manager.listResources(dir,
+                id -> id.getNamespace().equals(WorldsBlessing.MOD_ID)
+                        && id.getPath().startsWith(dir + "/")
+                        && id.getPath().endsWith(".json"));
+        if (files.isEmpty()) {
+            // 空目录是合法配置（本模组默认不带任何掉落），用 info 而不是 warn，避免正常启动刷警告
+            LOGGER.info("[worlds_blessing] 数据包目录 {} 下没有 JSON，对应机制的击杀掉落为空", dir);
+            return result;
+        }
+
+        // 按路径排序，保证加载顺序稳定、日志可读；同名 id 的条目仍共用同一个上限计数器
+        List<Map.Entry<ResourceLocation, Resource>> sorted = new ArrayList<>(files.entrySet());
+        sorted.sort(Comparator.comparing(entry -> entry.getKey().getPath()));
+
+        for (Map.Entry<ResourceLocation, Resource> file : sorted) {
+            result.addAll(loadFile(file.getKey(), file.getValue(), minKey, maxKey, idPrefix));
+        }
+        return result;
+    }
+
+    private static List<KillRewardEntry> loadFile(ResourceLocation fileId, Resource resource,
                                                   String minKey, String maxKey, String idPrefix) {
         List<KillRewardEntry> result = new ArrayList<>();
-        try {
-            Optional<Resource> resource = manager.getResource(WorldsBlessing.id(path));
-            if (resource.isEmpty()) {
-                LOGGER.warn("[worlds_blessing] 数据包资源 {} 不存在，对应机制的击杀掉落为空", path);
+        try (var in = resource.open()) {
+            JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            JsonElement elem = root.get("rewards");
+            if (elem == null || !elem.isJsonArray()) {
+                LOGGER.error("[worlds_blessing] {} 缺少 rewards 数组，跳过该文件", fileId);
                 return result;
             }
-            try (var in = resource.get().open()) {
-                JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-                JsonElement elem = root.get("rewards");
-                if (elem == null || !elem.isJsonArray()) {
-                    LOGGER.error("[worlds_blessing] {} 缺少 rewards 数组，对应机制的击杀掉落为空", path);
-                    return result;
-                }
-                JsonArray array = elem.getAsJsonArray();
-                for (int i = 0; i < array.size(); i++) {
-                    int index = i + 1;
-                    try {
-                        result.add(parseEntry(array.get(i).getAsJsonObject(), minKey, maxKey, idPrefix));
-                    } catch (RuntimeException | CommandSyntaxException ex) {
-                        LOGGER.error("[worlds_blessing] {} 第 {} 条配置无效，已跳过：{}", path, index, ex.getMessage());
-                    }
+            JsonArray array = elem.getAsJsonArray();
+            for (int i = 0; i < array.size(); i++) {
+                int index = i + 1;
+                try {
+                    result.add(parseEntry(array.get(i).getAsJsonObject(), minKey, maxKey, idPrefix));
+                } catch (RuntimeException | CommandSyntaxException ex) {
+                    LOGGER.error("[worlds_blessing] {} 第 {} 条配置无效，已跳过：{}", fileId, index, ex.getMessage());
                 }
             }
         } catch (IOException | RuntimeException ex) {
-            // 读取失败时保持空清单，不阻断游戏
-            LOGGER.error("[worlds_blessing] 读取 {} 失败：{}", path, ex.getMessage());
+            // 读取失败时跳过该文件，不阻断其它文件
+            LOGGER.error("[worlds_blessing] 读取 {} 失败：{}", fileId, ex.getMessage());
         }
         return result;
     }
@@ -120,7 +138,7 @@ public class KillRewardConfig {
             throw new IllegalArgumentException("掉落数量需满足 1 <= min <= max <= " + MAX_AMOUNT);
         }
 
-        // 判定区间：血量文件读 minHealth/maxHealth，恶意文件读 minLevel/maxLevel；闭区间，缺省 0 ~ 无上限
+        // 判定区间：血量目录读 minHealth/maxHealth，恶意目录读 minLevel/maxLevel；闭区间，缺省 0 ~ 无上限
         double minBound = obj.has(minKey) ? obj.get(minKey).getAsDouble() : 0.0D;
         if (!Double.isFinite(minBound) || minBound < 0) {
             throw new IllegalArgumentException(minKey + " 必须是有限的非负数");
